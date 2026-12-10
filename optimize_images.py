@@ -15,6 +15,9 @@ Was das Skript tut:
     0. Alle JPEGs in images/<projekt>/ (ohne images/unpublished/) werden verarbeitet
     1. Bilder mit Breite >2000px auf 2000px runterskalieren (JPEG wird überschrieben)
     2. Für jedes JPEG eine WebP-Version erstellen (images/foo.jpg → images/foo.webp)
+       Bilder mit anderem Farbprofil (z.B. Adobe RGB) werden dabei nach sRGB
+       umgerechnet; WebP (und verkleinerte JPEGs) bekommen ein sRGB-Profil.
+       Ohne Umrechnung würden Browser Adobe-RGB-Farben als sRGB lesen → blass.
     3. HTML-Dateien: <img src="images/foo.jpg"> → <picture>…</picture>
     4. Open-Graph-/Twitter-Tags: auf Seiten ohne og:title ergänzen (aus <title>,
        Description, Canonical und dem ersten Bild der Seite), bei allen Seiten
@@ -22,7 +25,8 @@ Was das Skript tut:
 
 Was das Skript NICHT tut:
     - Originalbilder löschen (JPEGs bleiben als Fallback erhalten)
-    - Bereits konvertierte Dateien neu verarbeiten (Skip wenn WebP neuer als JPEG)
+    - Bereits konvertierte Dateien neu verarbeiten (Skip wenn WebP neuer als JPEG
+      und – bei Nicht-sRGB-Bildern – bereits mit Farbprofil gespeichert)
     - HTML-Dateien anfassen, die bereits <picture> enthalten
     - Open-Graph-Tags auf noindex-Seiten ergänzen
     - JSON-LD schreiben (Künstler, Daten, Ort bitte von Hand aus der <h1> übernehmen)
@@ -56,7 +60,7 @@ MAX_WIDTH    = 2000 # Pixel. Bilder breiter als dieser Wert werden herunterskali
 # ─────────────────────────────────────────────────────────────────────────────
 
 try:
-    from PIL import Image, ImageOps
+    from PIL import Image, ImageCms, ImageOps
 except ImportError:
     print("Pillow ist nicht installiert.")
     print("Bitte ausführen: pip install Pillow")
@@ -79,6 +83,45 @@ def read_html(path):
 def write_html(path, text):
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
+
+
+# ── Farbprofile ──────────────────────────────────────────────────────────────
+# Browser zeigen Bilder ohne Profil als sRGB an. Kamera-/Lightroom-Exporte in
+# Adobe RGB müssen deshalb nach sRGB umgerechnet werden, sonst wirken sie blass.
+
+SRGB_PROFILE = ImageCms.createProfile("sRGB")
+SRGB_ICC     = ImageCms.ImageCmsProfile(SRGB_PROFILE).tobytes()
+
+
+def is_non_srgb(icc):
+    """True, wenn ein eingebettetes Profil existiert und es kein sRGB ist."""
+    if not icc:
+        return False
+    try:
+        desc = ImageCms.getProfileDescription(ImageCms.ImageCmsProfile(io.BytesIO(icc)))
+    except Exception:
+        return False
+    return "srgb" not in desc.lower()
+
+
+def to_srgb(img):
+    """Rechnet ein Bild mit Nicht-sRGB-Profil nach sRGB um (sonst unverändert)."""
+    icc = img.info.get("icc_profile")
+    if img.mode == "RGB" and is_non_srgb(icc):
+        src = ImageCms.ImageCmsProfile(io.BytesIO(icc))
+        img = ImageCms.profileToProfile(img, src, SRGB_PROFILE,
+                                        renderingIntent=ImageCms.Intent.PERCEPTUAL,
+                                        outputMode="RGB")
+    return img
+
+
+def webp_needs_color_fix(jpg_path, webp_path):
+    """True, wenn das JPEG ein Nicht-sRGB-Profil hat, die WebP aber keines."""
+    with Image.open(jpg_path) as j:
+        if not is_non_srgb(j.info.get("icc_profile")):
+            return False
+    with Image.open(webp_path) as w:
+        return not w.info.get("icc_profile")
 
 
 # ── Schritt 1 + 2: Bilder konvertieren ───────────────────────────────────────
@@ -112,8 +155,11 @@ def optimize_images():
         total_jpg += jpg_bytes
         webp_path  = jpg_path.with_suffix(".webp")
 
-        # Skip: WebP existiert bereits und ist neuer als das JPEG
-        if webp_path.exists() and webp_path.stat().st_mtime > jpg_path.stat().st_mtime:
+        # Skip: WebP existiert bereits, ist neuer als das JPEG und hat die
+        # richtigen Farben (Nicht-sRGB-Bilder brauchen eine WebP mit Profil)
+        if (webp_path.exists()
+                and webp_path.stat().st_mtime > jpg_path.stat().st_mtime
+                and not webp_needs_color_fix(jpg_path, webp_path)):
             total_webp += webp_path.stat().st_size
             skipped += 1
             continue
@@ -123,6 +169,9 @@ def optimize_images():
             # EXIF-Orientierung korrekt anwenden (Hochformat-Fotos)
             img = ImageOps.exif_transpose(img)
 
+            # Farben nach sRGB umrechnen (z.B. Adobe RGB → sRGB)
+            img = to_srgb(img)
+
             w, h        = img.size
             was_resized = False
 
@@ -131,8 +180,10 @@ def optimize_images():
                 new_h = round(h * MAX_WIDTH / w)
                 img   = img.resize((MAX_WIDTH, new_h), Image.LANCZOS)
                 # JPEG-Fallback ebenfalls verkleinert speichern
+                if img.mode != "RGB":
+                    img = img.convert("RGB")
                 img.save(jpg_path, "JPEG", quality=JPEG_QUALITY,
-                         optimize=True, progressive=True)
+                         optimize=True, progressive=True, icc_profile=SRGB_ICC)
                 was_resized = True
                 resized.append(f"{jpg_path.name}  ({w}×{h} → {MAX_WIDTH}×{new_h})")
 
@@ -144,7 +195,8 @@ def optimize_images():
             img.save(webp_path, "WEBP",
                      quality=WEBP_QUALITY,
                      method=WEBP_METHOD,
-                     lossless=False)
+                     lossless=False,
+                     icc_profile=SRGB_ICC)
 
         webp_bytes  = webp_path.stat().st_size
         total_webp += webp_bytes
