@@ -11,11 +11,20 @@ nav {
 }
 
 /* Seiten mit Bild ganz oben (Flyer/Poster): die Navigation steht in
-   <div class="nav-anker"> direkt vor dem Text. Auf dem Desktop bleibt sie
-   fest oben rechts (wie überall), auf Mobile startet sie auf Höhe des
-   Textes und bleibt beim Scrollen oben stehen. */
+   <div class="nav-anker"> direkt vor dem Text. Sie startet auf Höhe der
+   ersten Textzeile (überdeckt das Bild nicht) und bleibt beim Scrollen
+   oben stehen – an derselben Stelle wie auf allen anderen Seiten. */
 .nav-anker {
   height: 0;
+  position: sticky;
+  top: 34px; /* + top: -9px unten = beim Scrollen 25px wie sonst */
+  z-index: 9999;
+}
+
+.nav-anker nav {
+  position: absolute;
+  top: -9px; /* Innenabstand der Box: Pfeile stehen auf der ersten Textzeile */
+  left: calc(50% - 10px); /* gleiche Stelle wie sonst (body hat 25px Rand) */
 }
 
 nav a {
@@ -36,14 +45,12 @@ nav a {
   }
 
   .nav-anker {
-    position: sticky;
     top: 36px; /* + top: -11px unten = beim Scrollen 25px wie sonst */
-    z-index: 9999;
   }
 
   .nav-anker nav {
-    position: absolute;
-    top: -11px; /* Innenabstand der Box: Pfeile stehen auf der ersten Textzeile */
+    top: -11px;
+    left: auto;
     right: 25px; /* = 30px vom Bildschirmrand wie sonst (body hat 5px Rand) */
   }
 
