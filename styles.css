@@ -145,11 +145,6 @@ hr {
     margin-top: 25px; /* auch auf Mobile deutlich mehr als 8px */
   }
 
-  /* Bild ganz oben auf der Seite (z.B. Flyer): beginnt unter der Navigation */
-  picture.oben {
-    margin-top: 50px;
-  }
-
   /* Hochformate auf Mobile wie alle Bilder: volle Breite, untereinander */
   picture.hoch img,
   .paar img {
