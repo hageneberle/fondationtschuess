@@ -29,7 +29,7 @@ Every exhibition page has a fixed nav in the top-right corner (styled by `nav.cs
 
 ### Images
 
-Images live in `/images/<page-slug>/` — one folder per page, named like the page file without `.html` (special characters replaced by `-`, e.g. `neuemoebel`, `scene4-take9-streetnamedpsychopolitics-ep1-se1`). Images that are not published sit in `/images/unpublished/`. Files are JPEG + WebP pairs (e.g. `foo.jpg` and `foo.webp`). The HTML uses `<picture>` tags so browsers load WebP; JPEG serves as fallback. Both files must exist for every image. `optimize_images.py` creates the WebP versions automatically (see below).
+Images live in `/images/<page-slug>/` — one folder per page, named like the page file without `.html` (special characters replaced by `-`, e.g. `neuemoebel`, `scene4-take9-streetnamedpsychopolitics-ep1-se1`). Images that are not published sit in `/images/unpublished/`. Files are JPEG + WebP pairs (e.g. `foo.jpg` and `foo.webp`). The HTML uses `<picture>` tags so browsers load WebP; JPEG serves as fallback. Both files must exist for every image. `optimize_images.py` creates the WebP versions automatically (see below). Images with a non-sRGB color profile (e.g. Adobe RGB from Lightroom) are converted to sRGB for the WebP, which gets an embedded sRGB profile — otherwise browsers would show them washed out.
 
 ## Adding a new exhibition page
 
@@ -73,7 +73,7 @@ Alle Bilder liegen als JPEG und WebP in `/images/<seiten-slug>/` (ein Ordner pro
 ### Neue Bilder hinzufügen
 
 1. JPEG in `/images/<seiten-slug>/` ablegen (max. 2000px Breite, Kamera-Originale werden automatisch skaliert)
-2. `python optimize_images.py` ausführen — erstellt die WebP-Version und aktualisiert die HTML-Dateien (inkl. Open-Graph-Tags und `og:image`-Größen)
+2. `python optimize_images.py` ausführen — erstellt die WebP-Version und aktualisiert die HTML-Dateien (inkl. Open-Graph-Tags und `og:image`-Größen). Adobe-RGB-Bilder werden dabei nach sRGB umgerechnet.
 3. Voraussetzung: `pip install Pillow` (einmalig)
 
 Das Skript überspringt Bilder, deren WebP-Version bereits aktuell ist.
