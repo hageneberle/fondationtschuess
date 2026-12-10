@@ -60,11 +60,6 @@ picture + picture {
 picture.hoch img {
   max-width: calc(25% - 12.5px); /* = Breite eines Bildes im Paar */
 }
-
-/* Schmale Bilder (z.B. Flyer): 2/3 so breit wie ein Querformat */
-picture.schmal img {
-  max-width: calc(50% * 2 / 3);
-}
 .paar {
   display: flex;
   align-items: flex-start;
@@ -129,11 +124,6 @@ hr {
     max-width: calc(100% + 10px);
     height: auto;
     margin: 0 0 0 -5px; /* = negativer Einzug */
-  }
-
-  picture.schmal img {
-    width: calc((100% + 10px) * 2 / 3);
-    max-width: calc((100% + 10px) * 2 / 3);
   }
 
   img.resize {
