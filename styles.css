@@ -56,6 +56,11 @@ picture + picture {
   margin-top: 25px;
 }
 
+/* Mehr Luft nach einem Bild mit class="abstand" (z.B. Flyer vor den Ausstellungsansichten) */
+picture.abstand + picture {
+  margin-top: 75px;
+}
+
 /* Hochformate: halb so breit wie Querformate, zwei aufeinanderfolgende nebeneinander */
 picture.hoch img {
   max-width: calc(25% - 12.5px); /* = Breite eines Bildes im Paar */
@@ -134,6 +139,10 @@ hr {
 
   picture + picture {
     margin-top: 8px; /* schmalere Abstände zwischen den Bildern */
+  }
+
+  picture.abstand + picture {
+    margin-top: 25px; /* auch auf Mobile deutlich mehr als 8px */
   }
 
   /* Hochformate auf Mobile wie alle Bilder: volle Breite, untereinander */
